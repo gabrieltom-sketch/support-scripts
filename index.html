@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Step-by-step chat and voice scripts for customer support agents.">
+<title>Support Scripts</title>
+<style>
+body {
+  --bg: #eef2f7; --panel: #fff; --text: #1b2430; --dim: #566273; --line: #d6dde6; --act: #0b57d0; --act-text: #fff;
+  --soft: #e3edfc; --ok: #146c3a; --ok-soft: #e5f4ea; --bad: #b3261e; --shade: 0 1px 2px rgb(27 36 48 / .06), 0 6px 18px rgb(27 36 48 / .06); --lift: 0 2px 4px rgb(27 36 48 / .08), 0 14px 30px rgb(27 36 48 / .13);
+  --head: #12294d;
+  margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 Roboto, system-ui, sans-serif; min-height: 100vh; color-scheme: light;
+}
+body.dark {
+  --bg: #12171e; --panel: #1c232d; --text: #e7ecf2; --dim: #a3afbe; --line: #343e4b; --act: #9cc2ff; --act-text: #0b2347;
+  --soft: #263a57; --ok: #86d6a2; --ok-soft: #1d3527; --bad: #ffb4ab; --shade: 0 6px 18px rgb(0 0 0 / .25); --lift: 0 14px 30px rgb(0 0 0 / .45); --head: #0c1118; color-scheme: dark;
+}
+.opening { --tint: #e4edfd; --ink: #0b4bb3; }
+.empathy { --tint: #dcf3f1; --ink: #0b625d; }
+.path { --tint: #fdeed3; --ink: #7d4a00; }
+.closing { --tint: #fce6ec; --ink: #9c2348; }
+.dark .opening { --tint: #22365a; --ink: #b3d0ff; }
+.dark .empathy { --tint: #17403e; --ink: #94ded8; }
+.dark .path { --tint: #473515; --ink: #f7cd86; }
+.dark .closing { --tint: #4c2432; --ink: #ffb8ca; }
+* { box-sizing: border-box; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 7px 13px; white-space: nowrap; }
+button:hover { border-color: var(--act); }
+input, textarea { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 8px 11px; }
+::placeholder { color: var(--dim); opacity: 1; }
+:focus-visible { outline: 2px solid var(--act); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.main { background: var(--act); color: var(--act-text); border-color: var(--act); }
+.plain { background: none; border-color: transparent; color: var(--dim); }
+.hint { color: var(--dim); font-size: 13px; margin: 0; }
+h1, h2, h3, p { margin: 0; }
+
+.bar { position: sticky; top: 0; z-index: 5; background: var(--head); color: #fff; }
+.bar button, .bar input { background: rgb(255 255 255 / .1); border-color: rgb(255 255 255 / .22); color: #fff; }
+.bar button:hover { border-color: #fff; }
+.bar ::placeholder { color: #c3cedd; }
+.bar :focus-visible { outline-color: #fff; }
+.bar > div { max-width: 1240px; margin: auto; padding: 10px 24px; display: flex; align-items: center; gap: 14px; }
+h1 { font-size: 18px; letter-spacing: -.01em; white-space: nowrap; }
+#search { max-width: 300px; margin-left: auto; }
+.seg { display: flex; background: rgb(255 255 255 / .1); border-radius: 10px; padding: 3px; }
+.seg button { border: 0; background: none; padding: 5px 16px; }
+.bar [aria-pressed=true] { background: #fff; color: #12294d; font-weight: 600; }
+
+.page { max-width: 1240px; margin: auto; padding: 28px 24px 100px; display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 32px; align-items: start; }
+aside { position: sticky; top: 88px; display: grid; gap: 16px; }
+#steps, #fields { background: var(--panel); border-radius: 16px; padding: 14px; box-shadow: var(--shade); }
+#fields { padding: 18px; }
+#fields h2 { font-size: 16px; margin: 0; }
+#fields { display: grid; gap: 12px; }
+label { display: block; font-size: 13px; color: var(--dim); }
+label input, label textarea { display: block; margin-top: 4px; font-size: 15px; color: var(--text); }
+#steps { display: grid; gap: 2px; }
+#steps button { display: flex; align-items: center; gap: 12px; border: 0; border-radius: 10px; background: none; color: var(--dim); text-align: left; padding: 8px; }
+#steps button:hover { background: var(--bg); }
+#steps [aria-current] { background: var(--tint); color: var(--ink); font-weight: 600; }
+.num { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font-size: 14px; font-weight: 700; background: var(--tint); color: var(--ink); }
+#steps [aria-current] .num { background: var(--ink); color: var(--panel); }
+#steps .done .num { background: var(--ok); color: var(--panel); }
+
+section { scroll-margin-top: 130px; margin-bottom: 40px; }
+h2 { font-size: 21px; letter-spacing: -.015em; margin-bottom: 14px; }
+section > h2 { display: flex; align-items: center; gap: 12px; }
+.sub { font-size: 14px; font-weight: 600; color: var(--dim); margin: 18px 0 8px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 16px; }
+article { display: flex; flex-direction: column; background: var(--panel); border-radius: 16px; overflow: hidden; box-shadow: var(--shade); cursor: pointer; transition: transform .16s, box-shadow .16s; }
+article:hover { transform: translateY(-3px); box-shadow: var(--lift); }
+article:active { transform: none; }
+article .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--tint); color: var(--ink); padding: 11px 16px; }
+article h3 { font-size: 15px; }
+.need { color: var(--bad); }
+.top .need { font-size: 12px; font-weight: 600; background: var(--panel); border-radius: 6px; padding: 1px 8px; }
+article p { flex: 1; padding: 14px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.act { margin: 0 16px 16px; background: none; font-weight: 600; color: var(--ink); }
+article:hover .act { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+article.used .act, article.used:hover .act { background: var(--ok-soft); border-color: var(--ok-soft); color: var(--ok); }
+.val { font-weight: 600; }
+.gap { border: 0; border-radius: 5px; background: var(--tint); color: var(--ink); padding: 0 6px; font-weight: 600; }
+.add { border: 2px dashed var(--line); border-radius: 16px; background: none; color: var(--dim); min-height: 120px; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tiles button { display: grid; gap: 10px; align-content: start; justify-items: start; text-align: left; white-space: normal; border: 2px solid transparent; border-radius: 16px; padding: 14px; font-weight: 600; line-height: 1.3; box-shadow: var(--shade); transition: transform .16s, box-shadow .16s; }
+.tiles button:hover { transform: translateY(-3px); box-shadow: var(--lift); border-color: transparent; }
+.tiles svg { width: 40px; height: 40px; padding: 9px; border-radius: 11px; background: var(--tint); color: var(--ink); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tiles [aria-pressed=true] { background: var(--tint); color: var(--ink); border-color: var(--ink); }
+.tiles [aria-pressed=true] svg { background: var(--ink); color: var(--panel); }
+.types { display: flex; gap: 20px; border-bottom: 1px solid var(--line); margin-bottom: 14px; overflow-x: auto; }
+.types button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 0; color: var(--dim); }
+.types [aria-pressed=true] { color: var(--text); border-color: var(--act); font-weight: 600; }
+
+dialog { width: min(560px, calc(100% - 24px)); border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); padding: 22px; }
+dialog::backdrop { background: rgb(0 0 0 / .5); }
+dialog form { display: grid; gap: 14px; }
+dialog h2 { margin: 0; }
+.end { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+#del { margin-right: auto; color: var(--bad); }
+#toast { position: fixed; z-index: 9; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); border-radius: 10px; padding: 11px 18px; width: max-content; max-width: calc(100% - 24px); }
+#toast button { border: 0; background: none; padding: 0 0 0 12px; text-decoration: underline; font-weight: 600; }
+
+@media (max-width: 860px) {
+  .bar > div { flex-wrap: wrap; padding: 10px 16px; gap: 8px; }
+  #search { flex: 1 1 200px; width: auto; order: 9; max-width: none; }
+  .seg { margin-left: auto; }
+  .page { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 16px 16px 90px; }
+  aside { position: static; gap: 16px; }
+  #fields { grid-template-columns: 1fr 1fr; }
+  #steps { display: flex; overflow-x: auto; padding: 8px; }
+  #fields h2 { grid-column: 1 / -1; }
+  .tiles { grid-template-columns: 1fr 1fr; }
+  section { scroll-margin-top: 170px; }
+}
+@media (max-width: 480px) { .seg button { padding: 5px 11px; } .bar button { padding-inline: 10px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="bar"><div>
+  <h1>Support Scripts</h1>
+  <div class="seg" id="modes" role="group" aria-label="Channel"><button data-mode="chat">Chat</button><button data-mode="voice">Voice</button></div>
+  <input id="search" type="search" placeholder="Search all scripts" aria-label="Search all scripts">
+  <button id="edit" aria-pressed="false">Edit</button>
+  <button id="theme"></button>
+</div></header>
+
+<div class="page">
+  <aside>
+    <nav id="steps" aria-label="Steps"></nav>
+    <div id="fields">
+      <h2>Current customer</h2>
+      <label>Customer name <input id="name" autocomplete="off"></label>
+      <label>Issue <input id="issue" placeholder="e.g. a missing promo code" autocomplete="off"></label>
+      <label>Customer email <input id="email" autocomplete="off"></label>
+      <label>Your name <input id="agent" autocomplete="off"></label>
+      <button id="reset">New customer</button>
+    </div>
+    <p id="nosave" class="hint" hidden>This view can't save changes. Choose Edit, then Backup, to keep a copy of your scripts.</p>
+  </aside>
+  <main id="flow"></main>
+</div>
+
+<dialog id="editor" aria-labelledby="edTitle"><form id="edForm">
+  <h2 id="edTitle"></h2>
+  <label>Title <input id="fTitle" required></label>
+  <label>Script <textarea id="fText" rows="6" required></textarea></label>
+  <p class="hint">Type {name}, {issue}, {email} or {agent} where those details should appear.</p>
+  <div class="end"><button type="button" id="del">Delete</button><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
+</form></dialog>
+
+<dialog id="backupBox" aria-labelledby="bkTitle"><form id="bkForm">
+  <h2 id="bkTitle">Backup</h2>
+  <p class="hint">Copy this text and keep it somewhere safe. To restore, paste a saved backup and choose Restore. It replaces your current scripts.</p>
+  <textarea id="bkText" rows="10" aria-label="Backup text"></textarea>
+  <p id="bkError" class="need" role="alert"></p>
+  <div class="end"><button type="button" data-close>Close</button><button>Restore</button><button type="button" id="bkCopy" class="main">Copy backup</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'support-scripts-v2';
+const STEPS = [['opening', 'Start'], ['empathy', 'Reassure & wait'], ['path', 'Solve'], ['closing', 'Finish']];
+const GROUPS = { opening: [''], empathy: ['Empathy', 'Hold'], closing: [''] };
+const PATHS = ['Promotions', 'Orders & delivery', 'Refunds & returns', 'Device & setup', 'Account & payment'];
+const ICONS = {
+  'Promotions': 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM7.5 7.5h.01',
+  'Orders & delivery': 'M2 6h12v11H2zM14 10h4l4 4v3h-8M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  'Refunds & returns': 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
+  'Device & setup': 'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2',
+  'Account & payment': 'M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM2 10h20M6 15h4'
+};
+const TYPES = ['Question', 'Problem', 'Complaint'];
+const FIELDS = { name: 'customer name', issue: 'issue', email: 'customer email', agent: 'your name' };
+
+const flow = [
+  // mode, step, group, title, script
+  ['chat', 'opening', '', 'Greeting', 'Hello {name}, I\'m {agent} from the support team. I understand you need help with {issue}. Let\'s take a look together.'],
+  ['chat', 'opening', '', 'Security check', 'First, a quick security check. Which email address is on your account?'],
+  ['chat', 'empathy', 'Empathy', 'Reassure', 'I\'m sorry you\'ve run into this, {name}. I\'ll stay with you while we work on it.'],
+  ['chat', 'empathy', 'Empathy', 'Thank for reporting', 'Thanks for telling us about {issue}. The details you share will help me find the cause.'],
+  ['chat', 'empathy', 'Empathy', 'Ready to help', 'Happy to help. I\'ll read through what you\'ve sent, then suggest where to start.'],
+  ['chat', 'empathy', 'Hold', 'Short hold', 'I need a few minutes to look into this. I\'ll message you as soon as I have an update.'],
+  ['chat', 'empathy', 'Hold', 'Still checking', 'Just a quick update, {name}: I\'m still working on this and haven\'t forgotten you.'],
+  ['chat', 'empathy', 'Hold', 'No response', 'Hi {name}, are you still with me? I\'m here whenever you\'re ready to continue.'],
+  ['chat', 'closing', '', 'Recap', 'To recap, we looked at {issue} today and went through the next steps. Does everything look clear so far?'],
+  ['chat', 'closing', '', 'Anything else', 'Is there anything else I can help you with today, {name}?'],
+  ['chat', 'closing', '', 'Goodbye', 'Thanks for chatting with us, {name}. Take care!'],
+  ['voice', 'opening', '', 'Greeting', 'Hello, you\'ve reached the support team. I\'m {agent}. Who am I speaking with today?'],
+  ['voice', 'opening', '', 'Confirm the issue', 'Thanks, {name}. I understand you\'re calling about {issue}. Is that right?'],
+  ['voice', 'opening', '', 'Security check', 'First, a quick security check. Which email address is on your account?'],
+  ['voice', 'empathy', 'Empathy', 'Reassure', 'I\'m sorry you\'ve run into this, {name}. I\'ll stay with you while we work on it.'],
+  ['voice', 'empathy', 'Empathy', 'Acknowledge', 'I can see why that would be frustrating. Let me take a look at what happened.'],
+  ['voice', 'empathy', 'Hold', 'Ask to hold', 'I need a few minutes to look into this. Is it all right if I put you on hold?'],
+  ['voice', 'empathy', 'Hold', 'Return from hold', 'Thank you for holding, {name}. I appreciate your patience.'],
+  ['voice', 'empathy', 'Hold', 'Quick update', 'I\'m still with you, {name}. I\'m just reading through the details now.'],
+  ['voice', 'closing', '', 'Recap', 'So, to recap, we looked at {issue} today and went through the next steps. Does that all sound clear?'],
+  ['voice', 'closing', '', 'Anything else', 'Is there anything else I can help you with today?'],
+  ['voice', 'closing', '', 'Goodbye', 'Thanks for calling, {name}. Take care!']
+];
+const paths = {
+  'Promotions': [
+    [['Find the offer', 'Which promotion are you asking about? If you have a link or screenshot of the offer, please share it with me.'], ['Check the terms', 'Let me check the terms for that promotion so I can give you the right information.']],
+    [['Ask for the error', 'What happens when you try to use the promotion? Please share the exact error message if you see one.'], ['Check eligibility', 'Thanks. I\'m going to check the offer dates, the items included and the account it was sent to.']],
+    [['Acknowledge', 'I understand you expected the promotion to apply, {name}. Let me review the offer against your order.'], ['Escalate', 'I\'d like to have this reviewed further. I\'ll include everything you\'ve shared so you don\'t have to repeat it.']]
+  ],
+  'Orders & delivery': [
+    [['Order number', 'Could you please share your order number so I can check its status?'], ['Check tracking', 'Thank you. I\'m checking the latest tracking details now.']],
+    [['Confirm the address', 'Could you please confirm the delivery address on the order?'], ['Marked as delivered', 'Tracking shows the order as delivered. Could you please check with neighbors, reception and any safe place nearby?']],
+    [['Late order', 'I\'m sorry your order hasn\'t arrived when expected, {name}. Let me find out where it is.'], ['Wrong or damaged item', 'I\'m sorry the item didn\'t arrive as it should. Could you please send a photo of the item and its packaging?']]
+  ],
+  'Refunds & returns': [
+    [['Order number', 'Could you please share the order number and the item you\'d like to return?'], ['Check options', 'Thanks. Let me check which return options are available for this order.']],
+    [['Return status', 'Could you please share the return tracking number? I\'ll check whether the return has been received.'], ['Refund not visible', 'Let me check the refund status and the payment method it was sent to.']],
+    [['Acknowledge delay', 'I understand you\'re waiting for your refund, {name}, and I\'m sorry for the frustration. Let me check what is holding it up.'], ['Decision review', 'I understand you disagree with the outcome. Let me review the details and explain what options are available.']]
+  ],
+  'Device & setup': [
+    [['Device model', 'Which device do you have, and what would you like to do with it?'], ['Share steps', 'I can walk you through that. Let me know when you have the device with you.']],
+    [['Describe the problem', 'When did the problem start, and did anything change just before it, such as an update or a new app?'], ['Restart first', 'Let\'s start with a restart. Please turn the device off, wait 30 seconds, turn it back on and tell me what you see.']],
+    [['Repeated problem', 'I\'m sorry this keeps happening, {name}. Which steps have you already tried? I don\'t want you to repeat them.'], ['Next option', 'Thank you for trying those steps. Let me check the support options available for your device.']]
+  ],
+  'Account & payment': [
+    [['Clarify', 'What would you like to know about your account or payment?'], ['Protect details', 'For your security, please don\'t share your password, verification codes or full card number with me.']],
+    [['Payment declined', 'Could you please share the exact message you see when the payment fails?'], ['Sign-in trouble', 'What happens when you try to sign in? Please don\'t include your password or any codes.']],
+    [['Unknown charge', 'I understand why an unfamiliar charge is worrying, {name}. Could you please share the date and amount shown?'], ['Escalate', 'I\'d like the right team to review this. I\'ll include the details so you don\'t have to explain it again.']]
+  ]
+};
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
+let state = {
+  agent: '', mode: 'chat', theme: '',
+  lines: flow.map(([mode, step, group, title, text]) => ({ id: ['base', mode, step, group, title].join('/'), mode, step, group, title, text }))
+    .concat(PATHS.flatMap(p => paths[p].flatMap((set, t) => set.map(([title, text]) =>
+      ({ id: ['base', p, TYPES[t], title].join('/'), mode: 'both', step: 'path', group: p + '|' + TYPES[t], title, text })))))
+};
+// Only personal edits are saved, so everyone still receives updates to the published scripts.
+const BASE = new Map(state.lines.map(l => [l.id, JSON.stringify(l)]));
+const valid = a => Array.isArray(a) && a.length > 0 && a.every(x => x && ['id', 'mode', 'step', 'group', 'title', 'text'].every(k => typeof x[k] === 'string'));
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (s && (!s.changed.length || valid(s.changed))) {
+    const mine = new Map(s.changed.map(l => [l.id, l])), gone = new Set(s.removed);
+    const lines = state.lines.filter(l => !gone.has(l.id)).map(l => mine.get(l.id) || l);
+    state = { agent: s.agent, mode: s.mode, theme: s.theme, lines: lines.concat(s.changed.filter(l => !BASE.has(l.id))) };
+  }
+} catch (e) {}
+let used = new Set(), path = '', type = TYPES[0], editMode = false, editing = null, timer;
+
+function save() {
+  const { agent, mode, theme, lines } = state, ids = new Set(lines.map(l => l.id));
+  const changed = lines.filter(l => BASE.get(l.id) !== JSON.stringify(l)), removed = [...BASE.keys()].filter(id => !ids.has(id));
+  try { localStorage.setItem(KEY, JSON.stringify({ agent, mode, theme, changed, removed })); $('nosave').hidden = true; }
+  catch (e) { $('nosave').hidden = false; }
+}
+function el(tag, text, cls) {
+  const n = document.createElement(tag);
+  if (text != null) n.textContent = text;
+  if (cls) n.className = cls;
+  return n;
+}
+function button(text, cls, fn, pressed) {
+  const b = el('button', text, cls);
+  b.type = 'button';
+  b.onclick = fn;
+  if (pressed !== undefined) b.setAttribute('aria-pressed', pressed);
+  return b;
+}
+function toast(msg, action, fn) {
+  clearTimeout(timer);
+  $('toast').textContent = msg;
+  if (action) $('toast').append(button(action, '', () => { $('toast').hidden = true; fn(); }));
+  $('toast').hidden = false;
+  timer = setTimeout(() => $('toast').hidden = true, action ? 7000 : 2200);
+}
+const TOKEN = /\{(name|issue|email|agent)\}/g;
+const value = k => $(k).value.trim();
+const fill = t => t.replace(TOKEN, (m, k) => value(k) || '[' + FIELDS[k] + ']');
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  const t = el('textarea', text), focus = document.activeElement;
+  t.style.cssText = 'position:fixed;opacity:0';
+  (document.querySelector('dialog[open]') || document.body).append(t);
+  t.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  t.remove();
+  if (focus) focus.focus({ preventScroll: true });
+  return ok;
+}
+function mark(line) { used.add(line.id); render(); }
+async function choose(line, force) {
+  if (editMode) return openEditor(line);
+  if (state.mode === 'voice') {
+    used.has(line.id) ? used.delete(line.id) : used.add(line.id);
+    return render();
+  }
+  const missing = [...line.text.matchAll(TOKEN)].map(m => m[1]).find(k => !value(k));
+  if (missing && !force) {
+    $(missing).focus();
+    return toast('Not copied. Add the ' + FIELDS[missing].replace('your name', 'agent name') + ' first.', 'Copy anyway', () => choose(line, true));
+  }
+  if (!await copy(fill(line.text))) return toast('Copy was blocked. Select the text and copy it by hand.');
+  mark(line);
+  toast('Copied: ' + line.title);
+}
+function card(line) {
+  const isUsed = used.has(line.id) && !editMode;
+  const a = el('article', null, line.step + (isUsed ? ' used' : '')), top = el('div', null, 'top'), p = el('p');
+  const verb = editMode ? 'Edit' : state.mode === 'voice' ? 'Mark as said' : 'Copy';
+  const b = el('button', isUsed ? (state.mode === 'voice' ? '✓ Said' : '✓ Copied') : verb, 'act');
+  b.type = 'button';
+  b.dataset.line = line.id;
+  b.setAttribute('aria-label', b.textContent + ': ' + line.title);
+  top.append(el('h3', line.title));
+  if (line.title === 'Security check') top.append(el('span', 'Required', 'need'));
+  line.text.split(/\{(name|issue|email|agent)\}/).forEach((s, i) => {
+    if (i % 2 === 0) return p.append(s);
+    if (value(s)) return p.append(el('span', value(s), 'val'));
+    const g = button(FIELDS[s], 'gap', e => { e.stopPropagation(); $(s).focus(); });
+    g.tabIndex = -1;
+    p.append(g);
+  });
+  a.append(top, p, b);
+  a.onclick = () => { if (!String(getSelection())) choose(line); };
+  return a;
+}
+const inMode = l => l.mode === 'both' || l.mode === state.mode;
+function cards(step, group) {
+  const box = el('div', null, 'cards');
+  box.append(...state.lines.filter(l => inMode(l) && l.step === step && l.group === group).map(card));
+  if (editMode) box.append(button('Add script', 'add', () => openEditor(null, step, group)));
+  return box;
+}
+function render() {
+  const focused = document.activeElement && document.activeElement.dataset.line;
+  const words = $('search').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const out = [];
+  if (editMode) {
+    const row = el('div', null, 'picks');
+    row.append(el('p', 'Choose a script to change it.', 'hint'), button('Backup', '', openBackup));
+    row.style.alignItems = 'center';
+    out.push(row);
+  }
+  if (words.length) {
+    const s = el('section'), box = el('div', null, 'cards');
+    const hits = state.lines.filter(l => inMode(l) && words.every(w => (l.title + ' ' + l.group + ' ' + l.text).toLowerCase().includes(w)));
+    box.append(...hits.map(card));
+    s.append(el('h2', 'Search results'), hits.length ? box : el('p', 'No scripts match that search.', 'hint'));
+    out.push(s);
+  } else STEPS.forEach(([id, title], i) => {
+    const s = el('section', null, id);
+    s.id = 'step-' + id;
+    const h = el('h2');
+    h.append(el('span', i + 1, 'num'), title);
+    s.append(h);
+    if (id === 'path') {
+      const row = el('div', null, 'tiles');
+      row.append(...PATHS.map(p => {
+        const b = button('', '', () => { path = p; type = TYPES[0]; render(); }, p === path);
+        b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[p] + '"/></svg>';
+        b.append(p);
+        return b;
+      }));
+      s.append(row);
+      if (path) {
+        const t = el('div', null, 'types');
+        t.append(...TYPES.map(x => button(x, '', () => { type = x; render(); }, x === type)));
+        s.append(t, cards('path', path + '|' + type));
+      } else s.append(el('p', 'Choose what the customer needs help with.', 'hint'));
+    } else GROUPS[id].forEach(g => { if (g) s.append(el('h3', g, 'sub')); s.append(cards(id, g)); });
+    out.push(s);
+  });
+  $('flow').replaceChildren(...out);
+  if (focused) { const b = document.querySelector('[data-line="' + focused + '"]'); if (b) b.focus({ preventScroll: true }); }
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === state.mode));
+  $('edit').textContent = editMode ? 'Done' : 'Edit';
+  $('edit').setAttribute('aria-pressed', editMode);
+  $('steps').replaceChildren(...STEPS.map(([id, title], i) => {
+    const done = state.lines.some(l => l.step === id && used.has(l.id));
+    const b = button('', id + (done ? ' done' : ''), () => {
+      if ($('search').value) { $('search').value = ''; render(); }
+      $('step-' + id).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+    b.dataset.step = id;
+    b.append(el('span', done ? '✓' : i + 1, 'num'), title);
+    if (done) b.setAttribute('aria-label', title + ', used');
+    return b;
+  }));
+  spy();
+}
+function spy() {
+  let now = STEPS[0][0];
+  const end = scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+  STEPS.forEach(([id]) => { const s = $('step-' + id); if (s && (end || s.getBoundingClientRect().top < 220)) now = id; });
+  document.querySelectorAll('#steps button').forEach(b => b.dataset.step === now ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+}
+function theme() {
+  const root = document.documentElement.classList;
+  const dark = state.theme ? state.theme === 'dark' : root.contains('dark') || (!root.contains('light') && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.body.classList.toggle('dark', dark);
+  $('theme').textContent = dark ? 'Light' : 'Dark';
+  $('theme').setAttribute('aria-label', 'Switch to ' + (dark ? 'light' : 'dark') + ' theme');
+  return dark;
+}
+function openEditor(line, step, group) {
+  editing = line || { step, group, mode: step === 'path' ? 'both' : state.mode };
+  $('edTitle').textContent = line ? 'Edit script' : 'Add script';
+  $('fTitle').value = line ? line.title : '';
+  $('fText').value = line ? line.text : '';
+  $('del').hidden = !line;
+  $('editor').showModal();
+}
+$('edForm').onsubmit = e => {
+  e.preventDefault();
+  const title = $('fTitle').value.trim();
+  // Accept the bracket styles agents already use, such as [Name], (issue) or [CX email].
+  const text = $('fText').value.trim().replace(/[\[{(](?:cx )?(name|issue|email|agent)[\]})]/gi, (m, k) => '{' + k.toLowerCase() + '}');
+  if (!title || !text) return toast('Fill in the title and script.');
+  Object.assign(editing, { title, text });
+  if (!editing.id) { editing.id = newId(); state.lines.push(editing); }
+  $('editor').close(); save(); render(); toast('Script saved');
+};
+$('del').onclick = () => {
+  const line = editing, i = state.lines.indexOf(line);
+  state.lines.splice(i, 1);
+  $('editor').close(); save(); render();
+  toast('Script deleted', 'Undo', () => { state.lines.splice(i, 0, line); save(); render(); });
+};
+function openBackup() {
+  $('bkText').value = JSON.stringify(state.lines, null, 1);
+  $('bkError').textContent = '';
+  $('backupBox').showModal();
+}
+$('bkCopy').onclick = async () => {
+  $('bkCopy').textContent = await copy($('bkText').value) ? 'Copied' : 'Copy blocked';
+  setTimeout(() => $('bkCopy').textContent = 'Copy backup', 2000);
+};
+$('bkForm').onsubmit = e => {
+  e.preventDefault();
+  let a;
+  try { a = JSON.parse($('bkText').value); } catch (x) {}
+  if (!valid(a)) return $('bkError').textContent = 'That text isn\'t a complete backup. Paste all of it and try again.';
+  const old = state.lines;
+  state.lines = a;
+  $('backupBox').close(); save(); render();
+  toast('Backup restored', 'Undo', () => { state.lines = old; save(); render(); });
+};
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { state.mode = b.dataset.mode; save(); render(); });
+$('edit').onclick = () => { editMode = !editMode; render(); };
+$('theme').onclick = () => { state.theme = theme() ? 'light' : 'dark'; save(); theme(); };
+$('reset').onclick = () => {
+  const old = { v: ['name', 'issue', 'email'].map(k => $(k).value), used, path, type };
+  ['name', 'issue', 'email', 'search'].forEach(k => $(k).value = '');
+  used = new Set(); path = ''; type = TYPES[0];
+  render(); scrollTo(0, 0); $('name').focus();
+  toast('Ready for the next customer', 'Undo', () => {
+    ['name', 'issue', 'email'].forEach((k, i) => $(k).value = old.v[i]);
+    ({ used, path, type } = old);
+    render();
+  });
+};
+['name', 'issue', 'email', 'search'].forEach(k => $(k).oninput = render);
+$('agent').oninput = () => { state.agent = $('agent').value; save(); render(); };
+$('agent').value = state.agent;
+addEventListener('scroll', spy, { passive: true });
+addEventListener('themechange', theme);
+addEventListener('keydown', e => {
+  if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('search').focus(); }
+});
+theme(); save(); render();
+</script>
+</body>
+</html>
